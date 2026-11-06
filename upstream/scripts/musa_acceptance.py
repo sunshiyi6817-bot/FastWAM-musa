@@ -37,8 +37,11 @@ def params(model):
 
 def infer(model, batch):
     video, action = batch["video"], batch["action"]
+    proprio = batch.get("proprio")
+    if isinstance(proprio, torch.Tensor) and proprio.ndim == 3:
+        proprio = proprio[:, 0, :]
     kw = {"prompt": batch.get("prompt"), "input_image": video[:, :, 0],
-          "action_horizon": int(action.shape[1]), "proprio": batch.get("proprio"),
+          "action_horizon": int(action.shape[1]), "proprio": proprio,
           "num_inference_steps": 2, "seed": 0, "rand_device": "cpu",
           "compile_action_infer": False}
     if kw["prompt"] is None:
