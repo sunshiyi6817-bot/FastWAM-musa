@@ -67,6 +67,7 @@ def main():
         "libero_goal_no_noops_lerobot", "libero_10_no_noops_lerobot"]]
     cfg.data.train.dataset_dirs = [p for p in wanted_dirs if Path(p).is_dir()]
     if not cfg.data.train.dataset_dirs: raise SystemExit("FAIL: no extracted real LIBERO dataset directory")
+    cfg.data.train.use_text_embed_cache = False
     device = torch.device("musa")
     print(json.dumps({"torch": torch.__version__, "musa_count": torch.musa.device_count(), "device": str(device)}), flush=True)
     print("MODEL_LOAD_START", flush=True)
