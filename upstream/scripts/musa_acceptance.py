@@ -22,7 +22,7 @@ def move(x, device):
     return x
 
 def make_cfg(root):
-    with initialize_config_dir(version_base="1.3", config_dir=str(root / "configs")):
+    with initialize_config_dir(version_base="1.3", config_dir=str(root / "upstream" / "configs")):
         return compose(config_name="sim_libero", overrides=[
             "task=libero_uncond_2cam224_1e-4", "data=libero_2cam",
             "model=fastwam", "EVALUATION.device=musa",
