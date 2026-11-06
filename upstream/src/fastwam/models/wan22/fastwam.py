@@ -248,6 +248,13 @@ class FastWAM(torch.nn.Module):
     def _encode_video_latents(self, video_tensor, tiled=False, tile_size=(30, 52), tile_stride=(15, 26)):
         if tiled:
             raise NotImplementedError("Batched VAE encoding does not support tiled encoding.")
+        # torch.compile(..., backend="cudagraphs") is CUDA-only.  MUSA keeps
+        # the same VAE computation on its native eager path until a validated
+        # MUSA compiler backend is available.
+        if self.device.type == "musa":
+            return self.vae.model.encode(
+                video_tensor.to(self.device), self.vae.scale
+            ).clone()
         if not hasattr(self, "_vae_encode_compiled"):
             self._vae_encode_compiled = torch.compile(
                 self.vae.model.encode,
