@@ -1,5 +1,37 @@
+# Python
 __pycache__/
 *.pyc
-checkpoints/
-data/
-runs/
+*.pyo
+
+# Large artifacts (top-level only)
+/checkpoints/
+/data/
+/runs/
+/deps/
+
+# Logs (top-level only)
+/logs/
+/*.log
+
+# Core dumps
+core_*
+*.mudmp
+
+# Model files
+*.pt
+*.pth
+*.safetensors
+*.bin
+
+# Stray test files at root
+/test_gloo_sync.py
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
