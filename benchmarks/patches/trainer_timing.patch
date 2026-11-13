@@ -1,0 +1,23 @@
+--- a/upstream/src/fastwam/trainer.py
++++ b/upstream/src/fastwam/trainer.py
+@@ -720,6 +720,19 @@
+ 
+                     current_lr = float(self.optimizer.param_groups[0]["lr"])
+ 
++                    # === BEGIN BENCHMARK TIMING ===
++                    import json as _json, os as _os
++                    _bench_path = _os.environ.get("BENCHMARK_STEP_LOG")
++                    if _bench_path:
++                        _bench_entry = {
++                            "step": self.global_step,
++                            "timestamp": time.perf_counter(),
++                            "loss": global_loss,
++                            "grad_norm": global_grad_norm,
++                            "lr": current_lr,
++                            "rank": self.accelerator.process_index,
++                        }
++                        with open(_bench_path, "a") as _f:
++                            _f.write(_json.dumps(_bench_entry) + "\n")
++                    # === END BENCHMARK TIMING ===
++
+                     if self.log_every > 0 and self.global_step % self.log_every == 0 and self.accelerator.is_main_process:

@@ -719,6 +719,22 @@ class Wan22Trainer:
 
                     current_lr = float(self.optimizer.param_groups[0]["lr"])
 
+                    # === BEGIN BENCHMARK TIMING ===
+                    import json as _json, os as _os
+                    _bench_path = _os.environ.get('BENCHMARK_STEP_LOG')
+                    if _bench_path:
+                        _bench_entry = {
+                            'step': self.global_step,
+                            'timestamp': time.perf_counter(),
+                            'loss': global_loss,
+                            'grad_norm': global_grad_norm,
+                            'lr': current_lr,
+                            'rank': self.accelerator.process_index,
+                        }
+                        with open(_bench_path, 'a') as _f:
+                            _f.write(_json.dumps(_bench_entry) + '\n')
+                    # === END BENCHMARK TIMING ===
+
                     if self.log_every > 0 and self.global_step % self.log_every == 0 and self.accelerator.is_main_process:
                         eta_str, steps_per_sec = self._estimate_eta()
                         description = "[train] epoch=%d step=%d/%d loss=%.4f " % (

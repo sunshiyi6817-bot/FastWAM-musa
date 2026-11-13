@@ -2,7 +2,7 @@ compute_environment: LOCAL_MACHINE
 debug: false
 distributed_type: DEEPSPEED
 deepspeed_config:
-  deepspeed_config_file: ds_configs/ds_zero2_config.json
+  deepspeed_config_file: ds_configs/ds_zero1_config.json
   zero3_init_flag: false
 
 # Keep this null when using deepspeed_config_file; precision is controlled by
