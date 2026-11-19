@@ -668,6 +668,7 @@ class Wan22Trainer:
         )
 
     def train(self):
+        logger.disabled = False  # Hydra file logging is disabled; retain official log_every output.
         self._set_dit_only_train_mode()
 
         unwrapped_model = self.accelerator.unwrap_model(self.model)
@@ -679,8 +680,12 @@ class Wan22Trainer:
         data_iter = iter(self.train_loader)
         self.run_start_step = self.global_step
         self.run_start_time = time.perf_counter()
+        from .benchmark_window import BenchmarkWindow
+        bench = BenchmarkWindow(self)
+
 
         while self.global_step < self.max_steps:
+            bench.before_batch(self.global_step)
             try:
                 sample = next(data_iter)
                 self.batch_in_epoch += 1
@@ -705,6 +710,7 @@ class Wan22Trainer:
                         self.scheduler.step()
                     self.optimizer.zero_grad(set_to_none=True)
                     self.global_step += 1
+                    bench.after_update(self.global_step, sample, loss, grad_norm)
                     global_loss = float(
                         self.accelerator.gather(loss.detach().float().reshape(1)).mean().item()
                     )
@@ -719,21 +725,6 @@ class Wan22Trainer:
 
                     current_lr = float(self.optimizer.param_groups[0]["lr"])
 
-                    # === BEGIN BENCHMARK TIMING ===
-                    import json as _json, os as _os
-                    _bench_path = _os.environ.get('BENCHMARK_STEP_LOG')
-                    if _bench_path:
-                        _bench_entry = {
-                            'step': self.global_step,
-                            'timestamp': time.perf_counter(),
-                            'loss': global_loss,
-                            'grad_norm': global_grad_norm,
-                            'lr': current_lr,
-                            'rank': self.accelerator.process_index,
-                        }
-                        with open(_bench_path, 'a') as _f:
-                            _f.write(_json.dumps(_bench_entry) + '\n')
-                    # === END BENCHMARK TIMING ===
 
                     if self.log_every > 0 and self.global_step % self.log_every == 0 and self.accelerator.is_main_process:
                         eta_str, steps_per_sec = self._estimate_eta()
@@ -764,6 +755,9 @@ class Wan22Trainer:
                         for key, value in global_loss_metrics.items():
                             wandb_payload[f"train/{key}"] = value
                         self._wandb_log(wandb_payload)
+
+                    if bench.finish_if_done(self.global_step):
+                        return
 
                     if (
                         self.eval_every > 0
